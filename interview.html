@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Proctored Test — Interview</title>
+  <style>
+    :root{
+      --bg:#ffffff;
+      --navy:#07184a;
+      --navy-2:#0b2540;
+      --accent:#0ea5b7;
+      --muted:#63718a;
+      --card:#f8fafc;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto;color:var(--navy);}
+    .wrap{max-width:1200px;margin:22px auto;padding:18px;}
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .brand{font-weight:800;color:var(--navy);font-size:20px}
+    .timer{font-weight:700;color:var(--navy);background:linear-gradient(90deg, #e6f7f8, #f0f9fb);padding:8px 12px;border-radius:10px;border:1px solid #e6eef6}
+
+    /* main layout */
+    .main-card{background:var(--card);border-radius:12px;padding:18px;box-shadow:0 12px 30px rgba(11,27,59,0.06)}
+    .layout{display:grid;grid-template-columns:1.2fr 0.8fr;gap:16px}
+    @media(max-width:900px){ .layout{grid-template-columns:1fr} }
+
+    /* question area */
+    .q-frame{background:var(--navy-2);color:white;border-radius:10px;padding:26px;min-height:320px;display:flex;flex-direction:column;justify-content:space-between}
+    .q-text{font-size:22px;line-height:1.25;font-weight:700}
+    .meta-line{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:var(--muted);font-size:14px}
+
+    /* options area */
+    .opts-frame{background:white;border-radius:10px;padding:18px;min-height:320px;border:1px solid #e8eef8}
+    .option{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;border:2px solid transparent;margin-bottom:10px;cursor:pointer}
+    .option input[type="radio"]{transform:scale(1.1)}
+    .option:hover{background:linear-gradient(90deg,#f7fbfd,#eff9fb);border-color:#e1f0f2}
+    .big{font-size:18px;font-weight:600;color:var(--navy)}
+
+    .controls{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px}
+    .btn{padding:10px 14px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+    .btn-primary{background:var(--navy);color:white}
+    .btn-secondary{background:transparent;border:1px solid #dbeaf0;color:var(--navy)}
+    .btn-complete{background:#10b981;color:white}
+
+    .palette{margin-top:12px;display:flex;flex-wrap:wrap;gap:8px}
+    .pal-item{width:42px;height:42px;border-radius:8px;background:#f1f6fb;border:1px solid #e6eef6;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--navy);font-weight:700}
+    .pal-item.answered{background:linear-gradient(90deg,#0ea5b7,#0aa0a5);color:white}
+
+    /* malpractice modal */
+    #malModal{display:none;position:fixed;inset:0;background:rgba(2,6,23,0.65);z-index:9999;align-items:center;justify-content:center}
+    .mal-card{background:white;padding:28px;border-radius:12px;width:min(680px,92%);text-align:center;box-shadow:0 30px 60px rgba(2,6,23,0.4)}
+    .mal-card h1{color:#b91c1c;margin-bottom:10px}
+    .mal-card p{color:#0b1220;margin-bottom:18px}
+    .mal-card button{background:var(--navy);color:white;padding:10px 18px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+
+    /* done box */
+    .done{display:none;padding:20px;text-align:center;color:var(--navy);font-weight:700}
+
+    /* small */
+    .muted{color:var(--muted);font-size:13px}
+    video,canvas{display:none}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">Proctored Exam Portal</div>
+      <div style="display:flex;gap:12px;align-items:center">
+        <div class="muted">Candidate: <strong id="candNameSpan"></strong> (<span id="candIDSpan"></span>)</div>
+        <div class="timer" id="globalTimer">15:00</div>
+      </div>
+    </header>
+
+    <main class="main-card">
+      <div id="prestart" style="display:none;margin-bottom:12px" class="muted">Preparing camera & mic — please allow permissions.</div>
+
+      <div class="layout">
+        <!-- left: question -->
+        <div>
+          <div class="q-frame">
+            <div>
+              <div class="q-text" id="questionText">Question text will show here</div>
+            </div>
+            <div>
+              <div class="meta-line">
+                <div class="muted">Question <span id="qIndex">1</span> of <span id="qTotal">10</span></div>
+                <div class="muted">Malpractices: <strong id="malCount">0</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+            <div class="muted">Start time: <span id="startTime"></span></div>
+            <div style="display:flex;gap:8px">
+              <button id="prevBtn" class="btn btn-secondary">Previous</button>
+              <button id="nextBtn" class="btn btn-primary">Next</button>
+              <button id="completeBtn" class="btn btn-complete">Complete Test</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- right: options + palette -->
+        <div class="opts-frame">
+          <div id="optionsArea"></div>
+
+          <div style="margin-top:14px" class="muted">Jump to question:</div>
+          <div class="palette" id="palette"></div>
+        </div>
+      </div>
+
+      <div class="done" id="doneBox">
+        Test completed. Press Complete to finalize the exam.
+      </div>
+    </main>
+  </div>
+
+  <!-- Malpractice modal -->
+  <div id="malModal" role="dialog">
+    <div class="mal-card" role="alertdialog" aria-modal="true">
+      <h1>⚠️ Malpractice Detected</h1>
+      <p id="malDetail">An event was detected — multiple faces / no face / loud noise / tab switch.</p>
+      <button id="ackMalBtn">OK — I understand</button>
+    </div>
+  </div>
+
+  <!-- hidden elements for camera & audio -->
+  <video id="videoEl" autoplay playsinline muted></video>
+  <canvas id="canvasEl"></canvas>
+
+  <!-- Firebase SDK (modular) -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+    import { getFirestore, collection, addDoc } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+    // ----------------- Firebase config (your provided values) -----------------
+    const firebaseConfig = {
+      apiKey: "AIzaSyDv1xMsf_D-UJ4DzomchRG6dJfyqbkOmWQ",
+      authDomain: "proctored-test-fd57e.firebaseapp.com",
+      projectId: "proctored-test-fd57e",
+      storageBucket: "proctored-test-fd57e.firebasestorage.app",
+      messagingSenderId: "752147995647",
+      appId: "1:752147995647:web:f2936983f832ddeb6c25ca"
+    };
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // ----------------- Questions (editable) -----------------
+    const QUESTIONS = [
+      { q:"Which data structure uses LIFO principle?", options:["Queue","Stack","Array","Linked List"], a:"Stack" },
+      { q:"Which layer of OSI handles routing?", options:["Network","Transport","Session","Data Link"], a:"Network" },
+      { q:"Which algorithm is used for shortest path in graphs?", options:["DFS","BFS","Dijkstra","Prim"], a:"Dijkstra" },
+      { q:"Python is a ___ typed language?", options:["Statically","Dynamically","Weakly","Manually"], a:"Dynamically" },
+      { q:"What is the default port for HTTP?", options:["21","25","80","443"], a:"80" },
+      { q:"Which one is NOT a programming language?", options:["Java","Python","HTML","C++"], a:"HTML" },
+      { q:"What does SQL stand for?", options:["Structured Query Language","Simple Query Language","Sequential Query Language","Standard Query List"], a:"Structured Query Language" },
+      { q:"Which of the following is a Python framework?", options:["React","Laravel","Flask","Angular"], a:"Flask" },
+      { q:"Which sorting algorithm has O(n^2) complexity?", options:["Quick Sort","Merge Sort","Bubble Sort","Heap Sort"], a:"Bubble Sort" },
+      { q:"Which is used to uniquely identify rows in a table?", options:["Foreign Key","Primary Key","Candidate Key","Alternate Key"], a:"Primary Key" }
+    ];
+
+    // ----------------- State -----------------
+    const candidateName = sessionStorage.getItem('candidateName') || 'Unknown';
+    const candidateID = sessionStorage.getItem('candidateID') || 'Unknown';
+    const examStartISO = sessionStorage.getItem('examStart') || new Date().toISOString();
+    let examStart = new Date(examStartISO);
+    let examEnd = null;
+    let durationMinutes = null;
+
+    document.getElementById('candNameSpan').innerText = candidateName;
+    document.getElementById('candIDSpan').innerText = candidateID;
+    document.getElementById('startTime').innerText = new Date(examStartISO).toLocaleString();
+
+    let current = 0;
+    let answers = Array(QUESTIONS.length).fill(null);
+    let malpracticeCount = 0;
+    let malpracticeLog = []; // {time,type,detail}
+    let examDurationSeconds = 15 * 60; // 15 minutes
+    let remainingSeconds = examDurationSeconds;
+    let globalTimerInterval = null;
+
+    // Malpractice detection thresholds
+    const NO_FACE_TIMEOUT_MS = 1000; // 1 second as requested
+    const LOUD_RMS_THRESHOLD = 0.06; // adjust if too sensitive; ranges ~0.01-0.2
+    const FACE_CHECK_INTERVAL_MS = 250; // how often to check face
+    const AUDIO_CHECK_INTERVAL_MS = 1000;
+
+    // detection internals
+    let faceDetector = null;
+    let faceDetectorSupported = ('FaceDetector' in window);
+    let lastFaceSeenAt = Date.now();
+    let videoEl = document.getElementById('videoEl');
+    let canvasEl = document.getElementById('canvasEl');
+    let ctx = canvasEl.getContext('2d');
+
+    // audio
+    let audioCtx = null, analyser = null, dataArray = null;
+
+    // UI references
+    const qText = document.getElementById('questionText');
+    const qIndexEl = document.getElementById('qIndex');
+    const qTotalEl = document.getElementById('qTotal');
+    const optionsArea = document.getElementById('optionsArea');
+    const palette = document.getElementById('palette');
+    const malModal = document.getElementById('malModal');
+    const malDetail = document.getElementById('malDetail');
+    const ackBtn = document.getElementById('ackMalBtn');
+    const malCountEl = document.getElementById('malCount');
+
+    // initialize UI
+    qTotalEl.innerText = QUESTIONS.length;
+    document.getElementById('qIndex').innerText = 1;
+    buildPalette();
+    renderQuestion(0);
+    updateMalCount();
+
+    // global timer display
+    const globalTimerEl = document.getElementById('globalTimer');
+    function startGlobalTimer(){
+      globalTimerInterval = setInterval(()=>{
+        remainingSeconds--;
+        const mm = Math.floor(remainingSeconds/60);
+        const ss = remainingSeconds%60;
+        globalTimerEl.innerText = `${String(mm).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+        if(remainingSeconds<=0){
+          clearInterval(globalTimerInterval);
+          finalizeAndSave();
+        }
+      },1000);
+    }
+    startGlobalTimer();
+
+    // Render question & options
+    function renderQuestion(idx){
+      current = idx;
+      const q = QUESTIONS[idx];
+      qText.innerText = q.q;
+      qIndexEl.innerText = idx+1;
+      // options as radio buttons large framed
+      optionsArea.innerHTML = '';
+      q.options.forEach((opt,i)=>{
+        const optDiv = document.createElement('label');
+        optDiv.className = 'option big';
+        optDiv.style.display = 'flex';
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'opt';
+        radio.value = opt;
+        radio.checked = (answers[idx] === opt);
+        radio.onchange = ()=> {
+          answers[idx] = opt;
+          markPalette();
+        };
+        const text = document.createElement('div');
+        text.style.marginLeft = '10px';
+        text.innerText = opt;
+        optDiv.appendChild(radio);
+        optDiv.appendChild(text);
+        optionsArea.appendChild(optDiv);
+      });
+    }
+
+    // Next/Prev/Complete buttons
+    document.getElementById('nextBtn').addEventListener('click', ()=>{
+      if(current < QUESTIONS.length-1) renderQuestion(current+1);
+    });
+    document.getElementById('prevBtn').addEventListener('click', ()=>{
+      if(current > 0) renderQuestion(current-1);
+    });
+    document.getElementById('completeBtn').addEventListener('click', async ()=>{
+      if(!confirm('Are you sure you want to finalize the test?')) return;
+      clearInterval(globalTimerInterval);
+      await finalizeAndSave();
+    });
+
+    // Palette
+    function buildPalette(){
+      palette.innerHTML = '';
+      for(let i=0;i<QUESTIONS.length;i++){
+        const el = document.createElement('div');
+        el.className = 'pal-item';
+        el.innerText = i+1;
+        el.onclick = ()=> { renderQuestion(i); };
+        palette.appendChild(el);
+      }
+      markPalette();
+    }
+    function markPalette(){
+      for(let i=0;i<palette.children.length;i++){
+        const el = palette.children[i];
+        el.classList.toggle('answered', answers[i] !== null);
+      }
+    }
+
+    function updateMalCount(){ malCountEl.innerText = malpracticeCount; }
+
+    // Malpractice modal logic
+    function showMalpractice(type, detail){
+      malpracticeCount++;
+      updateMalCount();
+      const entry = { time: new Date().toISOString(), type, detail };
+      malpracticeLog.push(entry);
+      malDetail.innerText = `${type}\n\n${detail || ''}`;
+      malModal.style.display = 'flex';
+      // pause detection briefly (we'll continue after ack)
+    }
+
+    ackBtn.addEventListener('click', ()=>{
+      malModal.style.display = 'none';
+      lastFaceSeenAt = Date.now();
+      // continue
+    });
+
+    // Tab visibility detection
+    document.addEventListener('visibilitychange', ()=>{
+      if(document.hidden){
+        showMalpractice('Tab switch / hidden', 'You switched away from the test tab.');
+      }
+    });
+
+    // Setup camera & microphone
+    async function startDevices(){
+      try{
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
+        videoEl.srcObject = stream;
+        await videoEl.play();
+        // audio analyser
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = audioCtx.createMediaStreamSource(stream);
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 2048;
+        src.connect(analyser);
+        dataArray = new Uint8Array(analyser.fftSize);
+      }catch(err){
+        alert('Camera & microphone access are required.\nError: ' + err.message);
+      }
+    }
+
+    // FaceDetector init (if supported)
+    async function initFaceDetector(){
+      if('FaceDetector' in window){
+        try{
+          faceDetector = new FaceDetector({ fastMode: true, maxDetectedFaces: 2 });
+          console.log('Using native FaceDetector');
+          return true;
+        }catch(e){
+          console.warn('FaceDetector init failed:', e);
+        }
+      }
+      console.warn('FaceDetector not supported — using fallback brightness heuristic.');
+      faceDetector = null;
+      return false;
+    }
+
+    // Periodic detection functions
+    async function startDetectionLoops(){
+      // Face loop
+      setInterval(async ()=>{
+        if(!videoEl || videoEl.readyState < 2) return;
+        // draw current frame
+        canvasEl.width = videoEl.videoWidth;
+        canvasEl.height = videoEl.videoHeight;
+        ctx.drawImage(videoEl,0,0,canvasEl.width,canvasEl.height);
+
+        if(faceDetector){
+          try{
+            const faces = await faceDetector.detect(canvasEl);
+            if(!faces || faces.length === 0){
+              // no face
+              if(Date.now() - lastFaceSeenAt > NO_FACE_TIMEOUT_MS){
+                showMalpractice('No face visible', 'Please face the camera immediately.');
+                lastFaceSeenAt = Date.now();
+              }
+            } else {
+              // face(s) found
+              lastFaceSeenAt = Date.now();
+              if(faces.length > 1){
+                showMalpractice('Multiple faces detected', 'Only the candidate should be visible on camera.');
+              }
+            }
+          }catch(e){
+            console.warn('FaceDetector error:', e);
+          }
+        } else {
+          // Fallback: quick brightness-centered heuristic
+          try{
+            const imgd = ctx.getImageData(0,0,canvasEl.width,canvasEl.height);
+            const data = imgd.data;
+            let sum=0, count=0;
+            // sample pixels every Nth to be faster
+            const step = 8;
+            for(let i=0;i<data.length;i+=4*step){
+              const r = data[i], g = data[i+1], b = data[i+2];
+              const lum = 0.299*r + 0.587*g + 0.114*b;
+              sum += lum; count++;
+            }
+            const avg = sum/count;
+            // if average brightness very low -> likely no face visible
+            if(avg < 30){ // dark frame or away
+              if(Date.now() - lastFaceSeenAt > NO_FACE_TIMEOUT_MS){
+                showMalpractice('No face visible (fallback)', 'Please face the camera and ensure lighting.');
+                lastFaceSeenAt = Date.now();
+              }
+            } else {
+              lastFaceSeenAt = Date.now();
+            }
+          }catch(e){
+            console.warn('Fallback face check error', e);
+          }
+        }
+      }, FACE_CHECK_INTERVAL_MS);
+
+      // Audio / noise loop
+      setInterval(()=>{
+        if(!analyser) return;
+        analyser.getByteTimeDomainData(dataArray);
+        let sum = 0;
+        for(let i=0;i<dataArray.length;i++){
+          const val = (dataArray[i] - 128)/128;
+          sum += val*val;
+        }
+        const rms = Math.sqrt(sum/dataArray.length);
+        if(rms > LOUD_RMS_THRESHOLD){
+          showMalpractice('Loud noise detected', 'Please ensure silence — no speakers or other people talking nearby.');
+        }
+      }, AUDIO_CHECK_INTERVAL_MS);
+    }
+
+    // start devices and detection on load
+    (async ()=>{
+      await startDevices();
+      await initFaceDetector();
+      startDetectionLoops();
+    })();
+
+    // Finalize and save to Firebase
+    async function finalizeAndSave(){
+      examEnd = new Date();
+      durationMinutes = ((examEnd - examStart)/1000/60).toFixed(2);
+
+      // compute score
+      let score = 0;
+      for(let i=0;i<QUESTIONS.length;i++){
+        if(answers[i] && answers[i] === QUESTIONS[i].a) score++;
+      }
+
+      // prepare doc
+      const doc = {
+        name: candidateName,
+        id: candidateID,
+        score,
+        total: QUESTIONS.length,
+        malpracticeCount,
+        malpracticeLog,
+        examStart: examStart.toISOString(),
+        examEnd: examEnd.toISOString(),
+        durationMinutes
+      };
+
+      try{
+        await addDoc(collection(db, 'results'), doc);
+        // show final confirmation (no results)
+        alert('✅ Test completed and submitted. You can close this tab now.');
+        // try to close
+        try{ window.close(); }catch(e){}
+      }catch(err){
+        alert('Failed to save results to database: ' + err.message);
+      }
+    }
+
+    // render initial palette answered state
+    function renderInitialPalette(){ markPalette(); }
+    renderInitialPalette();
+
+    // expose window for debugging (optional)
+    window.__PROCT = { QUESTIONS, answers, finalizeAndSave, malpracticeLog };
+  </script>
+</body>
+</html>

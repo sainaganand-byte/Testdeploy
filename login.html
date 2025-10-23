@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Proctored Test — Login</title>
+  <style>
+    :root{
+      --navy:#07184a;
+      --accent:#0ea5b7;
+      --card:#0f2a55;
+      --muted:#5b6b8a;
+      --white:#ffffff;
+      --bg:#f7fbff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;background:var(--bg);font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#0b1b3b;
+      -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+    }
+    .center {
+      max-width:1100px;margin:32px auto;padding:20px;
+    }
+
+    /* Login card */
+    .login-card{
+      background:var(--white);border-radius:12px;padding:28px;box-shadow:0 10px 30px rgba(11,27,59,0.08);
+      display:flex;flex-direction:column;gap:18px;
+    }
+    .brand{color:var(--navy);font-weight:700;font-size:20px}
+    .title{font-size:18px;color:var(--navy);margin-top:6px}
+    .instructions{color:var(--muted);line-height:1.45}
+    .inputs{display:flex;gap:12px;flex-wrap:wrap}
+    input[type="text"]{
+      padding:12px;border-radius:8px;border:1px solid #e6eef6;flex:1;
+      font-size:15px;
+    }
+    .start-btn{
+      background:var(--navy);color:var(--white);border:none;padding:12px 18px;border-radius:8px;font-weight:700;
+      cursor:pointer;
+    }
+    .start-btn:active{transform:translateY(1px)}
+    .foot{font-size:13px;color:var(--muted)}
+    .small-grid{display:flex;gap:12px;align-items:center}
+
+    @media(max-width:700px){
+      .center{padding:12px}
+      .inputs{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <div class="center">
+    <div class="login-card" role="main" aria-labelledby="loginTitle">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="brand">Proctored Exam Portal</div>
+          <div id="loginTitle" class="title">Candidate Login</div>
+        </div>
+        <div class="small-grid">
+          <div style="font-size:13px;color:var(--muted)">Duration: <strong>15 min</strong></div>
+          <div style="font-size:13px;color:var(--muted)">Questions: <strong>10</strong></div>
+        </div>
+      </div>
+
+      <div class="instructions">
+        <strong>Instructions:</strong>
+        <ul>
+          <li>Ensure good front lighting and a stable camera position.</li>
+          <li>Keep the camera and microphone ON. The system will detect malpractice events (no face, multiple faces, loud noise, tab switching).</li>
+          <li>If a malpractice is detected, a big alert will appear — you must acknowledge it to continue.</li>
+          <li>Do not switch browser tabs or open other windows during the test.</li>
+        </ul>
+      </div>
+
+      <form id="loginForm" class="inputs" onsubmit="return false;">
+        <input id="candName" type="text" placeholder="Full name" required />
+        <input id="candID" type="text" placeholder="Candidate ID" required style="max-width:220px"/>
+        <button id="startTestBtn" class="start-btn" type="button">Start Test</button>
+      </form>
+
+      <div class="foot">By starting the test you consent to on-device proctoring (camera & mic). No audio/video leaves your device — only results & malpractice logs are saved to the exam database.</div>
+    </div>
+  </div>
+
+  <script>
+    // When Start is clicked, validate and go to interview page with sessionStorage
+    document.getElementById('startTestBtn').addEventListener('click', ()=>{
+      const name = document.getElementById('candName').value.trim();
+      const id = document.getElementById('candID').value.trim();
+      if(!name || !id){ alert('Enter both name and ID'); return; }
+      sessionStorage.setItem('candidateName', name);
+      sessionStorage.setItem('candidateID', id);
+      sessionStorage.setItem('examStart', new Date().toISOString());
+      // navigate to interview page
+      window.location.href = 'interview.html';
+    });
+  </script>
+</body>
+</html>
